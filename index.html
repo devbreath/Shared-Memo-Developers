@@ -8,6 +8,9 @@
           <script src='languages.js'></script>
           <script src='storage.js'></script>
           <script src='history.js'></script>
+          <script src='lib/highlight.min.js'></script>
+          <script src='lib/sql.min.js'></script>
+          <link rel="stylesheet" href="lib/highlight-dark.min.css">
           <link href='main.css' rel="stylesheet">
      <style type='text/css'>
           body {
@@ -27,7 +30,11 @@
                <div style='text-align:center;padding:8px;'>
                     <input type='button' id='updateButton' onclick='sendMsg();' style='float: left; border-radius: 5px;'>
                     <input type='button' disabled id='previous-button' onclick='callHistory();' style='float: right; border-radius: 5px;'>
-                    <input type='button' id='edit-button' onclick='edit();'  style='display: none; border-radius: 5px;'><br>
+                    <input type='button' id='edit-button' onclick='edit();'  style='display: none; border-radius: 5px;'>
+                    <input type='button' id='sql-toggle' onclick='toggleSqlPreview();' value='SQL' style='display: none; border-radius: 5px; float: left; margin-left: 5px;'><br>
+               </div>
+               <div id='sql-preview' style='display: none; text-align:left; padding:8px; margin: 0 auto; max-width: calc(100% - 16px);'>
+                    <pre style='margin:0; border-radius: 5px;'><code id='sql-code' class='language-sql'></code></pre>
                </div>
                <div style='text-align:center;padding:8px;'>
                     <textarea id='input' name='textfeld_01' rows='20' cols='300' wrap='soft' style='max-width: calc(100% - 16px); padding:6px; border-radius: 5px;' autofocus='true' oninput='activateButton();' onclick='cancelTitle();' ></textarea>
@@ -93,6 +100,7 @@
                     else {
                          document.getElementById('input').value = window.msg;
                     };
+                    updateSqlButton();
           }, intStartSerial);
 
 function activateButton() {
@@ -104,7 +112,8 @@ function activateButton() {
      else {
           document.getElementById('updateButton').disabled = true;
           window.activated = false;
-     };     
+     };
+     updateSqlButton();
 };
 		
 //show Ok button for set title	
@@ -156,19 +165,70 @@ function edit() {
      document.getElementById('back-button').style='display: none;';
      document.getElementById('forward-button').style='display: none;'
      document.getElementById('edit-button').style='display: none';
+     document.getElementById('sql-toggle').style='display: none';
+     document.getElementById('sql-preview').style='display: none';
      document.getElementById('input').value = window.msg;
      document.getElementById('title').value = window.title;
      document.getElementById('output').innerHTML = strLast + ' ' + strUpdate +': ' + window.updateUser + '<br>' + '<small>' + window.updateTime;
      if (window.activated === true) {
           activateButton();
-     }			
-};	
+     }					
+};
+
+// SQL syntax highlighting functions
+function containsSqlKeywords(text) {
+     var sqlPattern = /\b(SELECT|INSERT|UPDATE|DELETE|CREATE|ALTER|DROP|FROM|WHERE|JOIN|INNER|LEFT|RIGHT|OUTER|ON|GROUP|BY|ORDER|HAVING|UNION|ALL|DISTINCT|AS|INTO|VALUES|SET|AND|OR|NOT|IN|LIKE|BETWEEN|IS|NULL|EXISTS|COUNT|SUM|AVG|MIN|MAX|LIMIT|OFFSET|INDEX|TABLE|VIEW|TRIGGER|PROCEDURE|FUNCTION|BEGIN|END|COMMIT|ROLLBACK|RETURN)\b/i;
+     return sqlPattern.test(text);
+}
+
+function escapeHtml(text) {
+     var div = document.createElement('div');
+     div.appendChild(document.createTextNode(text));
+     return div.innerHTML;
+}
+
+function highlightSql(text) {
+     var escaped = escapeHtml(text);
+     var codeEl = document.getElementById('sql-code');
+     codeEl.textContent = text;
+     codeEl.className = 'language-sql';
+     hljs.highlightElement(codeEl);
+     return codeEl.innerHTML;
+}
+
+function toggleSqlPreview() {
+     var preview = document.getElementById('sql-preview');
+     var textarea = document.getElementById('input');
+     if (preview.style.display === 'none') {
+          highlightSql(textarea.value);
+          preview.style.display = 'block';
+          textarea.style.display = 'none';
+     } else {
+          preview.style.display = 'none';
+          textarea.style.display = '';
+     }
+}
+
+function updateSqlButton() {
+     var text = document.getElementById('input').value;
+     var btn = document.getElementById('sql-toggle');
+     if (containsSqlKeywords(text)) {
+          btn.style.display = '';
+     } else {
+          btn.style.display = 'none';
+          document.getElementById('sql-preview').style.display = 'none';
+          document.getElementById('input').style.display = '';
+     }
+}
 		
 function sendMsg() {
      storeSentTime();	// Store Unixtime for Sent in locale storage
      window.activated = false;
      document.getElementById('updateButton').disabled = true;
      document.getElementById('updateButton').value = window.strWasSent;
+     document.getElementById('sql-toggle').style.display = 'none';
+     document.getElementById('sql-preview').style.display = 'none';
+     document.getElementById('input').style.display = '';
      updateUser = window.webxdc.selfName;
      window.msg = document.getElementById('input').value;
      window.date = Date();
