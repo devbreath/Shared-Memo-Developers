@@ -2,3 +2,35 @@ body {
     font-family: Helvetica, Arial, sans-serif;
     background-color: #eecb40f3;
 }
+
+#sql-preview {
+    border: 1px solid #ccc;
+    border-radius: 5px;
+    background-color: #0d1117;
+}
+
+#sql-preview pre {
+    margin: 0;
+    padding: 12px;
+    border-radius: 5px;
+    overflow-x: auto;
+}
+
+#sql-preview code {
+    font-family: 'Courier New', Courier, monospace;
+    font-size: 14px;
+    line-height: 1.4;
+    color: #c9d1d9;
+}
+
+#sql-toggle {
+    background-color: #238636 !important;
+    color: white !important;
+    border: none !important;
+    padding: 4px 12px !important;
+    font-weight: bold !important;
+}
+
+#sql-toggle:hover {
+    background-color: #2ea043 !important;
+}
